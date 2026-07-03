@@ -1,0 +1,37 @@
+{
+  "_note": "EXAMPLE OUTPUT ONLY. This is an illustrative incident record of the kind the triage pipeline writes to DynamoDB. All names, ids, and log excerpts are fabricated for documentation purposes.",
+  "incident_id": "inc-payments-api-20260701-140245-9f3a1c2e",
+  "service": "payments-api",
+  "created_at": "2026-07-01T14:02:45.612Z",
+  "alarm_name": "payments-api-5xx-rate",
+  "aws_region": "us-east-1",
+  "severity": "SEV2",
+  "summary": "The payments-api service is returning elevated HTTP 5xx responses behind the prod-public load balancer, breaching the payments-api-5xx-rate alarm at 14:02 UTC. Application logs show repeated 'connection refused' errors to payments-db:5432 starting roughly two minutes after an ECS deployment of task definition payments-api:87 completed.",
+  "probable_cause": "ECS deployment ecs-svc/4837291 (task definition payments-api:87, completed 13:58 UTC) is the most likely trigger: connection-refused errors against payments-db:5432 begin immediately after the rollout, which suggests the new revision shipped a broken database endpoint or security group configuration.",
+  "confidence": "medium",
+  "impacted_resources": [
+    {
+      "resource": "payments-api",
+      "resource_type": "ecs-service",
+      "impact": "Elevated 5xx error rate on customer-facing payment requests"
+    },
+    {
+      "resource": "targetgroup/payments-api/73e2d6bc24d8a067",
+      "resource_type": "alb-target-group",
+      "impact": "Failing health checks against new tasks"
+    },
+    {
+      "resource": "payments-db",
+      "resource_type": "database",
+      "impact": "Connections from new payments-api tasks are refused"
+    }
+  ],
+  "runbook_steps": [
+    "Diff task definitions payments-api:86 and payments-api:87, focusing on the DB_HOST/DB_PORT environment variables and the task security groups.",
+    "Check the payments-db security group ingress rules against the subnets and security group used by the payments-api:87 tasks.",
+    "If the new revision is confirmed as the trigger, roll back: aws ecs update-service --cluster prod --service payments-api --task-definition payments-api:86.",
+    "Watch the payments-api-5xx-rate alarm and confirm it returns to OK, then verify connection-refused entries stop in the /ecs/payments-api log group."
+  ],
+  "needs_human_review": false,
+  "raw_analysis": "{\"summary\": \"...\", \"severity\": \"SEV2\", \"probable_cause\": \"...\", \"confidence\": \"medium\", \"impacted_resources\": [], \"runbook_steps\": [], \"needs_human_review\": false}"
+}

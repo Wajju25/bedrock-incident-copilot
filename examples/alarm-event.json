@@ -1,0 +1,47 @@
+{
+  "version": "0",
+  "id": "c4c1c1c9-6542-e61b-6ef0-8c4d36933a92",
+  "detail-type": "CloudWatch Alarm State Change",
+  "source": "aws.cloudwatch",
+  "account": "111122223333",
+  "time": "2026-07-01T14:02:11Z",
+  "region": "us-east-1",
+  "resources": [
+    "arn:aws:cloudwatch:us-east-1:111122223333:alarm:payments-api-5xx-rate"
+  ],
+  "detail": {
+    "alarmName": "payments-api-5xx-rate",
+    "state": {
+      "value": "ALARM",
+      "reason": "Threshold Crossed: 3 out of the last 3 datapoints [42.0, 57.0, 61.0] were greater than the threshold (25.0).",
+      "reasonData": "{\"version\":\"1.0\",\"queryDate\":\"2026-07-01T14:02:11.000+0000\",\"statistic\":\"Sum\",\"period\":60,\"recentDatapoints\":[42.0,57.0,61.0],\"threshold\":25.0}",
+      "timestamp": "2026-07-01T14:02:11.000+0000"
+    },
+    "previousState": {
+      "value": "OK",
+      "reason": "Threshold Crossed: 1 datapoint [4.0] was not greater than the threshold (25.0).",
+      "timestamp": "2026-07-01T13:44:11.000+0000"
+    },
+    "configuration": {
+      "description": "5xx responses from the payments API target group. service=payments-api team=payments runbook=https://wiki.example.com/runbooks/payments-5xx",
+      "metrics": [
+        {
+          "id": "m1",
+          "metricStat": {
+            "metric": {
+              "namespace": "AWS/ApplicationELB",
+              "name": "HTTPCode_Target_5XX_Count",
+              "dimensions": {
+                "TargetGroup": "targetgroup/payments-api/73e2d6bc24d8a067",
+                "LoadBalancer": "app/prod-public/50dc6c495c0c9188"
+              }
+            },
+            "period": 60,
+            "stat": "Sum"
+          },
+          "returnData": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "Comment": "Incident triage: enrich a CloudWatch alarm with context, analyze it with Amazon Bedrock, notify Slack, and persist the incident record.",
+  "StartAt": "CollectContext",
+  "States": {
+    "CollectContext": {
+      "Type": "Task",
+      "Comment": "Gather Logs Insights results, alarm history, and deployment activity.",
+      "Resource": "${CollectorFunctionArn}",
+      "TimeoutSeconds": 150,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.collectionError",
+          "Next": "TriageWithoutContext"
+        }
+      ],
+      "Next": "TriageIncident"
+    },
+    "TriageWithoutContext": {
+      "Type": "Pass",
+      "Comment": "Context collection failed entirely. Forward the raw alarm event; the triage function gathers whatever context it can inline.",
+      "Next": "TriageIncident"
+    },
+    "TriageIncident": {
+      "Type": "Task",
+      "Comment": "Prompt assembly, Bedrock Converse call, Slack notification, and DynamoDB write.",
+      "Resource": "${TriageFunctionArn}",
+      "TimeoutSeconds": 150,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        },
+        {
+          "ErrorEquals": ["BedrockError"],
+          "IntervalSeconds": 10,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0,
+          "Comment": "Retry once more if Bedrock throttling exhausted the in-function backoff."
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.triageError",
+          "Next": "TriageFailed"
+        }
+      ],
+      "End": true
+    },
+    "TriageFailed": {
+      "Type": "Fail",
+      "Error": "IncidentTriageFailed",
+      "Cause": "The triage step failed after retries. Check the triage Lambda logs and the execution input for details."
+    }
+  }
+}
